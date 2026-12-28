@@ -135,7 +135,7 @@ class SikaWindow(QMainWindow):
             self.raise_()
             self.activateWindow()
 
-    def closeEvent(self, event) -> None:  # noqa: N802
+    def closeEvent(self, event) -> None:
         self.orb.close()
         super().closeEvent(event)
 
