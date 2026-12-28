@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import subprocess
+from collections.abc import Callable, Sequence
 
 
 APP_COMMANDS: dict[str, tuple[str, ...]] = {
