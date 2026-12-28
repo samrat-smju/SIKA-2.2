@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Callable, Sequence
 
 
 APP_COMMANDS: dict[str, tuple[str, ...]] = {
@@ -16,12 +15,12 @@ APP_COMMANDS: dict[str, tuple[str, ...]] = {
 def launch_allowlisted_app(
     name: str,
     *,
-    runner: Callable[..., object] = subprocess.Popen,
+    runner=None,
 ) -> bool:
     """Launch only a fixed executable; never pass user text to a command shell."""
     key = name.strip().lower()
-    command: Sequence[str] | None = APP_COMMANDS.get(key)
+    command = APP_COMMANDS.get(key)
     if command is None:
         raise ValueError(f"Application '{name}' is not allowlisted.")
-    runner(list(command), shell=False, close_fds=True)
+    (runner or subprocess.Popen)(list(command), shell=False, close_fds=True)
     return True
