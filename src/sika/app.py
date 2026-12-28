@@ -204,8 +204,9 @@ class SikaWindow(QMainWindow):
 
     def on_ai_completed(self, answer: str) -> None:
         self.add_message("SIKA", answer)
-        if self.speak_replies.isChecked():
-            if not hasattr(self, "speech_worker") or not self.speech_worker.isRunning():
+        if self.speak_replies.isChecked() and (
+            not hasattr(self, "speech_worker") or not self.speech_worker.isRunning()
+        ):
                 self.speech_worker = SpeechWorker(answer)
                 self.speech_worker.failed.connect(self.on_voice_failed)
                 self.speech_worker.start()
