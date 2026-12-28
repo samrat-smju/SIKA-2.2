@@ -7,6 +7,7 @@ import sys
 from PySide6.QtCore import QThread, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -23,6 +24,7 @@ from .actions import launch_allowlisted_app
 from .memory import MemoryStore
 from .orb import FloatingOrb
 from .security import PermissionPolicy
+from .voice import VoiceService
 
 
 class VoiceWorker(QThread):
@@ -36,6 +38,20 @@ class VoiceWorker(QThread):
     def run(self) -> None:
         try:
             self.recognized.emit(VoiceService(self.language).listen_once())
+        except RuntimeError as error:
+            self.failed.emit(str(error))
+
+
+class SpeechWorker(QThread):
+    failed = Signal(str)
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.text = text
+
+    def run(self) -> None:
+        try:
+            VoiceService().speak(self.text)
         except RuntimeError as error:
             self.failed.emit(str(error))
 
@@ -93,6 +109,8 @@ class SikaWindow(QMainWindow):
         self.language.addItem("English", "en")
         self.language.addItem("বাংলা", "bn")
         row.addWidget(self.language)
+        self.speak_replies = QCheckBox("Speak replies")
+        row.addWidget(self.speak_replies)
         self.mic = QPushButton("🎙 Talk")
         self.mic.clicked.connect(self.start_voice_input)
         row.addWidget(self.mic)
@@ -157,6 +175,11 @@ class SikaWindow(QMainWindow):
                 f"{decision.reason}"
             )
         self.add_message("SIKA", answer)
+        if self.speak_replies.isChecked():
+            if not hasattr(self, "speech_worker") or not self.speech_worker.isRunning():
+                self.speech_worker = SpeechWorker(answer)
+                self.speech_worker.failed.connect(self.on_voice_failed)
+                self.speech_worker.start()
         self.status.setText("● READY")
 
     def start_voice_input(self) -> None:
