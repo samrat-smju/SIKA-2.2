@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import ClassVar
 
 
 class Risk(str, Enum):
@@ -26,10 +27,10 @@ class PermissionDecision:
 class PermissionPolicy:
     """Classify actions; unknown operations are blocked rather than guessed safe."""
 
-    SAFE_APPS = {"notepad", "calculator", "explorer"}
-    SAFE_ACTIONS = {"tell_time", "search_web"}
-    CONFIRM_ACTIONS = {"move_file", "rename_file", "send_message", "type_text"}
-    DESTRUCTIVE_ACTIONS = {
+    SAFE_APPS: ClassVar[set[str]] = {"notepad", "calculator", "explorer"}
+    SAFE_ACTIONS: ClassVar[set[str]] = {"tell_time", "search_web"}
+    CONFIRM_ACTIONS: ClassVar[set[str]] = {"move_file", "rename_file", "send_message", "type_text"}
+    DESTRUCTIVE_ACTIONS: ClassVar[set[str]] = {
         "delete_file",
         "install_software",
         "change_security_settings",
