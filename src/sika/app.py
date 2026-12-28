@@ -4,16 +4,33 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QThread, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QPushButton,
     QScrollArea, QVBoxLayout, QWidget,
 )
 
+from .actions import launch_allowlisted_app
 from . import __version__
 from .memory import MemoryStore
 from .orb import FloatingOrb
 from .security import PermissionPolicy
+from .voice import VoiceService
+
+
+class VoiceWorker(QThread):
+    recognized = Signal(str)
+    failed = Signal(str)
+
+    def __init__(self, language: str) -> None:
+        super().__init__()
+        self.language = language
+
+    def run(self) -> None:
+        try:
+            self.recognized.emit(VoiceService(self.language).listen_once())
+        except RuntimeError as error:
+            self.failed.emit(str(error))
 
 
 class SikaWindow(QMainWindow):
@@ -65,6 +82,13 @@ class SikaWindow(QMainWindow):
         self.command.setPlaceholderText("Try: remember Project: build SIKA 2.2")
         self.command.returnPressed.connect(self.submit_command)
         row.addWidget(self.command, 1)
+        self.language = QComboBox()
+        self.language.addItem("English", "en")
+        self.language.addItem("বাংলা", "bn")
+        row.addWidget(self.language)
+        self.mic = QPushButton("🎙 Talk")
+        self.mic.clicked.connect(self.start_voice_input)
+        row.addWidget(self.mic)
         send = QPushButton("Send")
         send.clicked.connect(self.submit_command)
         row.addWidget(send)
@@ -99,7 +123,14 @@ class SikaWindow(QMainWindow):
         self.add_message("YOU", command)
 
         lower = command.lower()
-        if lower.startswith("remember ") and ":" in command:
+        if lower in {"open notepad", "open calculator", "open explorer"}:
+            app_name = lower.removeprefix("open ").strip()
+            try:
+                launch_allowlisted_app(app_name)
+                answer = f"Opened {app_name}."
+            except (OSError, ValueError) as exc:
+                answer = f"Could not open {app_name}: {exc}"
+        elif lower.startswith("remember ") and ":" in command:
             title, content = command[9:].split(":", 1)
             try:
                 self.memory.save(title, content)
@@ -120,6 +151,31 @@ class SikaWindow(QMainWindow):
             )
         self.add_message("SIKA", answer)
         self.status.setText("● READY")
+
+    def start_voice_input(self) -> None:
+        if hasattr(self, "voice_worker") and self.voice_worker.isRunning():
+            return
+        self.mic.setEnabled(False)
+        self.status.setText("● LISTENING")
+        self.orb.set_state("listening")
+        self.voice_worker = VoiceWorker(str(self.language.currentData()))
+        self.voice_worker.recognized.connect(self.on_voice_recognized)
+        self.voice_worker.failed.connect(self.on_voice_failed)
+        self.voice_worker.finished.connect(self.on_voice_finished)
+        self.voice_worker.start()
+
+    def on_voice_recognized(self, text: str) -> None:
+        self.command.setText(text)
+        self.add_message("VOICE", text)
+        self.submit_command()
+
+    def on_voice_failed(self, message: str) -> None:
+        self.add_message("SIKA", message)
+
+    def on_voice_finished(self) -> None:
+        self.mic.setEnabled(True)
+        self.status.setText("● READY")
+        self.orb.set_state("idle")
 
     def _position_orb(self) -> None:
         screen = QApplication.primaryScreen()
