@@ -130,9 +130,9 @@ class SikaWindow(QMainWindow):
         self.mic = QPushButton("🎙 Talk")
         self.mic.clicked.connect(self.start_voice_input)
         row.addWidget(self.mic)
-        send = QPushButton("Send")
-        send.clicked.connect(self.submit_command)
-        row.addWidget(send)
+        self.send_button = QPushButton("Send")
+        self.send_button.clicked.connect(self.submit_command)
+        row.addWidget(self.send_button)
         layout.addLayout(row)
 
         footer = QLabel("Local memory  •  Default-deny permissions  •  Windows-only")
@@ -185,6 +185,9 @@ class SikaWindow(QMainWindow):
             if not answer:
                 answer = f"No saved memory matched '{query}'."
         else:
+            self.command.setEnabled(False)
+            self.send_button.setEnabled(False)
+            self.mic.setEnabled(False)
             self.status.setText("● THINKING")
             self.orb.set_state("thinking")
             self.ai_worker = AIWorker(command)
@@ -215,6 +218,9 @@ class SikaWindow(QMainWindow):
         self.add_message("SIKA", message)
 
     def on_ai_finished(self) -> None:
+        self.command.setEnabled(True)
+        self.send_button.setEnabled(True)
+        self.mic.setEnabled(True)
         self.status.setText("● READY")
         self.orb.set_state("idle")
 
