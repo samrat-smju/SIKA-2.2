@@ -34,6 +34,21 @@ Install optional voice dependencies for microphone recognition and speech output
 python -m pip install -e ".[voice]"
 ```
 
+## AI provider configuration
+
+The chat interface can use OpenAI, Anthropic, or Gemini. Configure the provider and its API key in your Windows user environment; SIKA does not commit or persist API keys.
+
+Example PowerShell configuration for the current terminal:
+
+```powershell
+$env:SIKA_AI_PROVIDER = "openai"
+$env:OPENAI_API_KEY = "your-api-key"
+$env:SIKA_OPENAI_MODEL = "gpt-4o-mini"
+python -m sika
+```
+
+For Anthropic, set `SIKA_AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, and optionally `SIKA_ANTHROPIC_MODEL`. For Gemini, set `SIKA_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, and optionally `SIKA_GEMINI_MODEL`. API usage is billed by the provider and is separate from a ChatGPT subscription. AI responses are text-only: the model is not allowed to execute arbitrary commands.
+
 ## Tests and quality checks
 
 ```powershell
@@ -44,7 +59,7 @@ python -m build
 
 ## Safety model
 
-- Unknown actions are denied by default.
+- Unknown actions are never executed; ordinary unknown prompts are sent to the configured AI provider for text responses only.
 - Arbitrary shell commands are not executed.
 - Moving files, sending messages, and typing into other applications require confirmation.
 - Deleting files, installing software, purchases, and security-setting changes always require explicit approval.
