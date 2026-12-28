@@ -6,16 +6,23 @@ import sys
 
 from PySide6.QtCore import QThread, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QPushButton,
-    QScrollArea, QVBoxLayout, QWidget,
+    QApplication,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
 
-from .actions import launch_allowlisted_app
 from . import __version__
+from .actions import launch_allowlisted_app
 from .memory import MemoryStore
 from .orb import FloatingOrb
 from .security import PermissionPolicy
-from .voice import VoiceService
 
 
 class VoiceWorker(QThread):
