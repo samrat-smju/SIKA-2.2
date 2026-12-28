@@ -23,6 +23,7 @@ from . import __version__
 from .actions import launch_allowlisted_app
 from .memory import MemoryStore
 from .orb import FloatingOrb
+from .providers import AIProviderClient
 from .security import PermissionPolicy
 from .voice import VoiceService
 
@@ -39,6 +40,21 @@ class VoiceWorker(QThread):
         try:
             self.recognized.emit(VoiceService(self.language).listen_once())
         except RuntimeError as error:
+            self.failed.emit(str(error))
+
+
+class AIWorker(QThread):
+    completed = Signal(str)
+    failed = Signal(str)
+
+    def __init__(self, prompt: str) -> None:
+        super().__init__()
+        self.prompt = prompt
+
+    def run(self) -> None:
+        try:
+            self.completed.emit(AIProviderClient().complete(self.prompt))
+        except (RuntimeError, ValueError) as error:
             self.failed.emit(str(error))
 
 
@@ -102,7 +118,7 @@ class SikaWindow(QMainWindow):
 
         row = QHBoxLayout()
         self.command = QLineEdit()
-        self.command.setPlaceholderText("Try: remember Project: build SIKA 2.2")
+        self.command.setPlaceholderText("Ask SIKA anything, or try: open Notepad")
         self.command.returnPressed.connect(self.submit_command)
         row.addWidget(self.command, 1)
         self.language = QComboBox()
@@ -169,11 +185,14 @@ class SikaWindow(QMainWindow):
             if not answer:
                 answer = f"No saved memory matched '{query}'."
         else:
-            decision = self.policy.evaluate("unknown_action", command)
-            answer = (
-                "I don't have a reviewed skill for that action yet, so I did not execute it. "
-                f"{decision.reason}"
-            )
+            self.status.setText("● THINKING")
+            self.orb.set_state("thinking")
+            self.ai_worker = AIWorker(command)
+            self.ai_worker.completed.connect(self.on_ai_completed)
+            self.ai_worker.failed.connect(self.on_ai_failed)
+            self.ai_worker.finished.connect(self.on_ai_finished)
+            self.ai_worker.start()
+            return
         self.add_message("SIKA", answer)
         if self.speak_replies.isChecked():
             if not hasattr(self, "speech_worker") or not self.speech_worker.isRunning():
@@ -181,6 +200,21 @@ class SikaWindow(QMainWindow):
                 self.speech_worker.failed.connect(self.on_voice_failed)
                 self.speech_worker.start()
         self.status.setText("● READY")
+
+    def on_ai_completed(self, answer: str) -> None:
+        self.add_message("SIKA", answer)
+        if self.speak_replies.isChecked():
+            if not hasattr(self, "speech_worker") or not self.speech_worker.isRunning():
+                self.speech_worker = SpeechWorker(answer)
+                self.speech_worker.failed.connect(self.on_voice_failed)
+                self.speech_worker.start()
+
+    def on_ai_failed(self, message: str) -> None:
+        self.add_message("SIKA", message)
+
+    def on_ai_finished(self) -> None:
+        self.status.setText("● READY")
+        self.orb.set_state("idle")
 
     def start_voice_input(self) -> None:
         if hasattr(self, "voice_worker") and self.voice_worker.isRunning():
