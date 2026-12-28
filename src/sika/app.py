@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QThread, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -194,8 +194,9 @@ class SikaWindow(QMainWindow):
             self.ai_worker.start()
             return
         self.add_message("SIKA", answer)
-        if self.speak_replies.isChecked():
-            if not hasattr(self, "speech_worker") or not self.speech_worker.isRunning():
+        if self.speak_replies.isChecked() and (
+            not hasattr(self, "speech_worker") or not self.speech_worker.isRunning()
+        ):
                 self.speech_worker = SpeechWorker(answer)
                 self.speech_worker.failed.connect(self.on_voice_failed)
                 self.speech_worker.start()
