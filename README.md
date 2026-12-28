@@ -6,6 +6,9 @@ SIKA 2.2 is a native Windows desktop assistant foundation built with Python and 
 
 - Floating, draggable, always-on-top status orb.
 - Desktop chat window that opens and hides from the orb.
+- Push-to-talk microphone input for English and Bangla. Recognition uses Google's hosted speech service and needs an internet connection.
+- Optional text-to-speech output through the Windows-installed voice engine (install the voice extra).
+- Safe launching of Notepad, Calculator, and File Explorer through fixed executable allowlists.
 - Local SQLite memory with explicit `remember title: details` and `recall keyword` commands.
 - Default-deny permission policy: allowlisted low-risk actions, confirmation for consequential actions, and blocked unknown commands.
 - No arbitrary shell execution.
@@ -25,7 +28,7 @@ python -m pip install -e ".[dev]"
 python -m sika
 ```
 
-Optional voice dependencies will be added as the voice engine milestone is implemented:
+Install optional voice dependencies for microphone recognition and speech output:
 
 ```powershell
 python -m pip install -e ".[voice]"
@@ -50,7 +53,7 @@ python -m build
 ## Roadmap
 
 1. Floating orb and desktop foundation — implemented in this initial scaffold.
-2. Voice engine: push-to-talk, wake-word option, Bangla and English recognition, speech output.
+2. Voice engine: wake-word option and offline speech recognition.
 3. AI provider manager: user-configured OpenAI, Claude, Gemini, and optional local model adapters.
 4. Reviewed Windows skills: app launching, browser workflows, scoped file operations, screen understanding.
 5. Approval center, action history, and verification.
