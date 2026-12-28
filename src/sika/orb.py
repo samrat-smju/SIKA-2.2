@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QRadialGradient
 from PySide6.QtWidgets import QWidget
@@ -10,7 +12,7 @@ from PySide6.QtWidgets import QWidget
 class FloatingOrb(QWidget):
     activated = Signal()
 
-    COLORS = {
+    COLORS: ClassVar[dict[str, QColor]] = {
         "idle": QColor("#8b82ff"),
         "listening": QColor("#55d6be"),
         "thinking": QColor("#8b82ff"),
@@ -50,7 +52,7 @@ class FloatingOrb(QWidget):
         self._phase = (self._phase + 1) % 120
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         del event
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -80,7 +82,7 @@ class FloatingOrb(QWidget):
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "S")
         painter.end()
 
-    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
             self._press_position = event.globalPosition().toPoint()
@@ -88,14 +90,14 @@ class FloatingOrb(QWidget):
             return
         super().mousePressEvent(event)
 
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self.move(event.globalPosition().toPoint() - self._drag_offset)
             event.accept()
             return
         super().mouseMoveEvent(event)
 
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._press_position is not None:
             distance = (
                 event.globalPosition().toPoint() - self._press_position
@@ -108,6 +110,6 @@ class FloatingOrb(QWidget):
             return
         super().mouseReleaseEvent(event)
 
-    def closeEvent(self, event) -> None:  # noqa: N802
+    def closeEvent(self, event) -> None:
         self._timer.stop()
         super().closeEvent(event)
